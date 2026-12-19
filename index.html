@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Esmalte & Co. – Agendamento de unhas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#fcf8f9; --surface:#ffffff; --ink:#2a1830; --muted:#6f5b75; --line:#ecdde3;
+  --polish:#b8325f; --polish-ink:#ffffff; --soft:#f6dfe7;
+  --warn:#9a6700; --warn-bg:#fff1cc; --ok:#1f6f4a; --ok-bg:#d9f2e4; --done:#3b4a8a; --done-bg:#e0e6ff; --bad:#a32b2b; --bad-bg:#fbdcdc;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1020;--surface:#261a2c;--ink:#f6ecf3;--muted:#b9a5c0;--line:#3b2c43;--soft:#3a2342;
+    --warn:#ffd36b;--warn-bg:#4a3a10;--ok:#7fe0ad;--ok-bg:#16402d;--done:#aebcff;--done-bg:#262e57;--bad:#ff9d9d;--bad-bg:#4d1f1f;
+  }
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.55 'Figtree',system-ui,sans-serif}
+h1,h2,h3{font-family:'Bricolage Grotesque','Figtree',sans-serif;line-height:1.08;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--polish);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.muted{color:var(--muted)}
+
+/* Topo e abas */
+header.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0;gap:12px;flex-wrap:wrap}
+.brand{font:800 1.3rem 'Bricolage Grotesque',sans-serif}
+.brand i{color:var(--polish);font-style:normal}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:999px}
+.tab{background:none;border:0;border-radius:999px;padding:9px 18px;font-weight:600;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--polish);color:var(--polish-ink)}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;padding:6px}
+
+/* Botões */
+.btn{display:inline-block;background:var(--polish);color:var(--polish-ink);border:0;border-radius:999px;padding:14px 26px;font-weight:600;text-decoration:none;transition:filter .15s}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.small{padding:8px 14px;font-size:.9rem}
+
+/* Cliente */
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center;padding:28px 0 48px}
+.hero h1{font-size:clamp(2.4rem,6vw,4.2rem);font-weight:800;letter-spacing:-.02em}
+.hero p{color:var(--muted);max-width:44ch;margin:16px 0 22px}
+.hand{background:var(--soft);border-radius:36px;padding:28px 20px 22px;text-align:center}
+.nails{display:flex;gap:10px;justify-content:center;align-items:flex-end;height:150px}
+.nail{width:46px;border-radius:23px 23px 12px 12px;background:var(--polish);box-shadow:inset 6px 8px 0 rgba(255,255,255,.28);transition:background .3s}
+.nail:nth-child(1){height:78px}
+.nail:nth-child(2){height:104px}
+.nail:nth-child(3){height:122px}
+.nail:nth-child(4){height:108px}
+.nail:nth-child(5){height:84px}
+.hand small{display:block;margin:16px 0 10px;color:var(--muted)}
+.swatches{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1.5px var(--line);padding:0}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+section.step{margin:0 0 36px}
+section.step h2{font-size:1.6rem;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.opt{text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:16px;display:block;width:100%}
+.opt[aria-pressed="true"]{border-color:var(--polish);background:var(--soft)}
+.opt b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:1.1rem}
+.opt span{color:var(--muted);font-size:.9rem}
+.opt em{font-style:normal;font-weight:600;color:var(--polish);display:block;margin-top:6px}
+.days{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}
+.day{flex:0 0 auto;min-width:68px;text-align:center;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:10px 6px}
+.day small{display:block;color:var(--muted)}
+.day strong{font:700 1.4rem 'Bricolage Grotesque',sans-serif}
+.day[aria-pressed="true"]{background:var(--polish);color:var(--polish-ink);border-color:var(--polish)}
+.day[aria-pressed="true"] small{color:inherit}
+.day[disabled]{opacity:.35;cursor:not-allowed}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;margin-top:14px}
+.time{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px}
+.time[aria-pressed="true"]{background:var(--polish);color:var(--polish-ink);border-color:var(--polish)}
+.time[disabled]{opacity:.35;text-decoration:line-through;cursor:not-allowed}
+.hint{color:var(--muted);margin:10px 0 0}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-weight:500;font-size:.95rem}
+input,select{width:100%;margin-top:6px;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
+.err{color:#c0392b;font-size:.88rem;min-height:1.2em;margin-top:4px}
+.summary{background:var(--surface);border:1.5px solid var(--line);border-radius:22px;padding:20px;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.summary p{margin:0}
+dialog{border:0;border-radius:24px;padding:28px;max-width:420px;width:calc(100% - 32px);background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(20,8,26,.55)}
+dialog h3{font-size:1.5rem;margin-bottom:8px}
+.list{display:grid;gap:10px;margin:14px 0}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.item small{color:var(--muted);display:block}
+footer{padding:28px 0 40px;color:var(--muted);font-size:.9rem}
+
+/* Painel da dona */
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:22px;padding:22px}
+.login{max-width:380px;margin:40px auto}
+.login h1{font-size:2rem;margin-bottom:6px}
+.login .btn{margin-top:14px;width:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:24px}
+.stat{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:16px}
+.stat span{color:var(--muted);font-size:.9rem}
+.stat strong{display:block;font:800 1.9rem 'Bricolage Grotesque',sans-serif}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
+.toolbar label{flex:1 1 150px}
+.toolbar input,.toolbar select{margin-top:4px;padding:10px 12px}
+.panel h2{font-size:1.5rem;margin:28px 0 12px}
+.row{display:grid;grid-template-columns:90px 1fr auto;gap:14px;align-items:center;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.row .when strong{display:block;font:700 1.3rem 'Bricolage Grotesque',sans-serif}
+.row small{color:var(--muted);display:block}
+.row .who b{font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.badge{display:inline-block;font-size:.8rem;font-weight:600;padding:2px 10px;border-radius:999px;margin-left:6px}
+.st-pendente{background:var(--warn-bg);color:var(--warn)}
+.st-confirmado{background:var(--ok-bg);color:var(--ok)}
+.st-concluido{background:var(--done-bg);color:var(--done)}
+.st-cancelado{background:var(--bad-bg);color:var(--bad)}
+.empty{color:var(--muted);padding:18px;border:1.5px dashed var(--line);border-radius:16px;text-align:center}
+.blockform{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.blockform label{flex:1 1 160px}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));z-index:50;width:min(560px,calc(100% - 28px));display:flex;gap:10px;align-items:center;background:var(--polish);color:var(--polish-ink);border-radius:18px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.28)}
+.toast span{flex:1;font-weight:600}
+.toast button{background:rgba(255,255,255,.2);border:0;border-radius:999px;padding:8px 14px;color:inherit;font-weight:600}
+@media(max-width:760px){
+  .hero,.form{grid-template-columns:1fr}
+  .row{grid-template-columns:1fr}
+  .actions{justify-content:flex-start}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Esmalte<i>&amp;</i>Co.</div>
+  </header>
+
+  <!-- ================= TELA DO CLIENTE ================= -->
+  <div id="viewCliente">
+    <div class="hero">
+      <div>
+        <h1>Unhas prontas, agenda resolvida.</h1>
+        <p>Escolha o serviço, o dia e o horário. Sem troca de mensagens: você agenda em menos de um minuto.</p>
+        <a class="btn" href="#servicos">Agendar agora</a>
+        <button class="link" id="openMine">Meus agendamentos</button>
+      </div>
+      <div class="hand">
+        <div class="nails" aria-hidden="true"><div class="nail"></div><div class="nail"></div><div class="nail"></div><div class="nail"></div><div class="nail"></div></div>
+        <small>Já sabe a cor? Toque para testar</small>
+        <div class="swatches" id="swatches"></div>
+      </div>
+    </div>
+
+    <section class="step" id="servicos">
+      <h2>Qual serviço você quer?</h2>
+      <div class="grid" id="services"></div>
+    </section>
+    <section class="step">
+      <h2>Com quem?</h2>
+      <div class="grid" id="pros"></div>
+    </section>
+    <section class="step">
+      <h2>Escolha o dia e o horário</h2>
+      <div class="days" id="days"></div>
+      <div class="times" id="times"></div>
+      <p class="hint" id="timeHint">Escolha um dia para ver os horários livres.</p>
+    </section>
+    <section class="step">
+      <h2>Seus dados</h2>
+      <div class="form">
+        <label>Nome<input id="name" autocomplete="name" placeholder="Maria Souza"><div class="err" id="eName"></div></label>
+        <label>WhatsApp<input id="phone" autocomplete="tel" inputmode="tel" placeholder="(11) 91234-5678"><div class="err" id="ePhone"></div></label>
+      </div>
+    </section>
+    <div class="summary" role="status">
+      <div><p id="sumMain"><strong>Selecione um serviço</strong></p><p class="muted" id="sumSub">Falta escolher serviço, dia e horário.</p></div>
+      <button class="btn" id="confirm">Confirmar agendamento</button>
+    </div>
+    <footer>Rua das Flores, 120 · Seg a Sáb, 9h às 18h · Domingo fechado · <button class="link" id="openAdmin">Área da dona</button></footer>
+  </div>
+
+  <!-- ================= PAINEL DA DONA ================= -->
+  <div id="viewPainel" hidden>
+    <p><button class="link" id="backSite">← Voltar ao site</button></p>
+
+    <main class="panel" id="panel">
+      <div class="stats" id="stats"></div>
+      <div class="toolbar">
+        <label>Dia<input type="date" id="fDate"></label>
+        <label>Situação
+          <select id="fStatus">
+            <option value="">Todas</option>
+            <option value="pendente">Pendentes</option>
+            <option value="confirmado">Confirmados</option>
+            <option value="concluido">Concluídos</option>
+            <option value="cancelado">Cancelados</option>
+          </select>
+        </label>
+        <button class="btn ghost small" id="today">Hoje</button>
+        <button class="btn ghost small" id="all">Todos os dias</button>
+        <button class="btn ghost small" id="notifBtn">Ativar avisos</button>
+        <button class="btn ghost small" id="refresh">Atualizar</button>
+        <button class="btn ghost small" id="logout">Sair</button>
+      </div>
+      <div id="list"></div>
+
+      <h2>Bloquear horários</h2>
+      <p class="muted">Use para folgas, feriados ou compromissos. O cliente não consegue marcar nos horários bloqueados.</p>
+      <div class="blockform">
+        <label>Dia<input type="date" id="bDate"></label>
+        <label>Horário<select id="bTime"></select></label>
+        <button class="btn small" id="addBlock">Bloquear</button>
+      </div>
+      <div class="list" id="blocks"></div>
+    </main>
+  </div>
+</div>
+
+<dialog id="okDlg">
+  <h3>Agendamento solicitado!</h3>
+  <p id="okText"></p>
+  <p class="muted">O studio vai confirmar em breve. Para cancelar, use “Meus agendamentos”.</p>
+  <button class="btn" id="okClose">Fechar</button>
+</dialog>
+<dialog id="pinDlg">
+  <h3>Área da dona</h3>
+  <p class="muted">Entre com seu e-mail e senha para ver a agenda.</p>
+  <label>E-mail<input id="email" type="email" autocomplete="username"></label>
+  <label>Senha<input id="pin" type="password" autocomplete="current-password"></label>
+  <div class="err" id="ePin"></div>
+  <button class="btn" id="enter">Entrar</button>
+  <button class="btn ghost" id="pinCancel">Cancelar</button>
+</dialog>
+<dialog id="mineDlg">
+  <h3>Meus agendamentos</h3>
+  <div class="list" id="mineList"></div>
+  <button class="btn ghost" id="mineClose">Fechar</button>
+</dialog>
+
+<div class="toast" id="toast" role="alert" hidden>
+  <span id="toastMsg"></span>
+  <button id="toastGo">Ver agenda</button>
+  <button id="toastX" aria-label="Fechar aviso">✕</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* ================= CONFIGURAÇÃO DO SUPABASE ================= */
+const SUPABASE_URL='https://zcjtohnchvgrqzkhjbwa.supabase.co';
+const SUPABASE_KEY='sb_publishable_nw-ROvawNO6T3DHXpPc9bg_59MCZ7qj';
+
+/* ================= DADOS DO STUDIO (edite aqui) ================= */
+const SERVICES=[
+  {id:'man',name:'Manicure simples',desc:'Cutilagem e esmaltação',price:35,min:45},
+  {id:'gel',name:'Esmaltação em gel',desc:'Dura até 20 dias',price:70,min:60},
+  {id:'fib',name:'Alongamento em fibra',desc:'Construção completa',price:160,min:120},
+  {id:'ped',name:'Pedicure',desc:'Cutilagem e esmaltação',price:45,min:60},
+  {id:'art',name:'Nail art',desc:'Desenhos e pedrarias, por mão',price:40,min:30},
+  {id:'rem',name:'Remoção de gel ou fibra',desc:'Sem agredir a unha',price:30,min:30}
+];
+const PROS=[
+  {id:'any',name:'Sem preferência',desc:'Primeira manicure livre'},
+  {id:'ana',name:'Ana',desc:'Especialista em fibra'},
+  {id:'bia',name:'Bia',desc:'Especialista em nail art'},
+  {id:'carla',name:'Carla',desc:'Especialista em gel'}
+];
+const COLORS=['#b8325f','#7b2d8e','#d94b3d','#2f7a5a','#e8a0b4','#2b2b3a'];
+const SLOTS=['09:00','10:00','11:00','13:00','14:00','15:00','16:00','17:00'];
+const STATUS={pendente:'Pendente',confirmado:'Confirmado',concluido:'Concluído',cancelado:'Cancelado'};
+const KEY_IDS='esmalte-meus-ids';
+
+/* ================= UTILIDADES ================= */
+const $=id=>document.getElementById(id);
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const WD=['dom','seg','ter','qua','qui','sex','sáb'];
+const MS=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const onlyDigits=v=>v.replace(/\D/g,'');
+function fmtDate(s){const [y,m,d]=s.split('-').map(Number);return WD[new Date(y,m-1,d).getDay()]+', '+d+' de '+MS[m-1]}
+const proName=id=>(PROS.find(p=>p.id===id)||{}).name||id;
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
+
+/* ================= BANCO DE DADOS (Supabase) ================= */
+const configured=!SUPABASE_URL.startsWith('COLE')&&window.supabase;
+const db=configured?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+if(!db){
+  const w=document.createElement('div');
+  w.className='empty';
+  w.textContent='Banco de dados não configurado: preencha SUPABASE_URL e SUPABASE_KEY no código.';
+  document.querySelector('.wrap').prepend(w);
+}
+
+/* o banco usa nomes em português; o site usa os nomes abaixo */
+const fromRow=r=>({id:r.id,svc:r.servico,price:Number(r.preco),pro:r.manicure,date:r.dia,time:r.hora,name:r.nome,phone:r.telefone,status:r.status});
+
+let blocks=[];   // bloqueios da dona
+let busy={};     // horários ocupados por dia (sem dados pessoais)
+async function loadBlocks(){
+  if(!db) return;
+  const {data}=await db.from('blocks').select('id,dia,hora');
+  blocks=(data||[]).map(r=>({id:r.id,date:r.dia,time:r.hora}));
+}
+async function loadBusy(date){
+  if(!db) return;
+  const {data}=await db.rpc('busy_slots',{p_date:date});
+  busy[date]=(data||[]).map(r=>({time:r.hora,pro:r.manicure}));
+}
+const isBlocked=(date,time)=>blocks.some(b=>b.date===date&&(!b.time||b.time===time));
+function taken(date,time,pro){
+  const a=(busy[date]||[]).filter(b=>b.time===time);
+  if(a.length>=3) return true;
+  return pro!=='any'&&a.some(b=>b.pro===pro);
+}
+function myIds(){try{return JSON.parse(localStorage.getItem(KEY_IDS))||[]}catch(e){return []}}
+function saveMyIds(v){try{localStorage.setItem(KEY_IDS,JSON.stringify(v))}catch(e){}}
+
+/* ================= TELAS ================= */
+let view='cliente';
+function showView(v){
+  view=v;
+  $('viewCliente').hidden=v!=='cliente';
+  $('viewPainel').hidden=v!=='painel';
+  if(v==='painel') refreshPanel();
+  if(v==='cliente'){
+    if(state.date) loadBusy(state.date).then(refreshTimes);
+    refreshTimes();
+  }
+  window.scrollTo(0,0);
+}
+
+/* ================= TELA DO CLIENTE ================= */
+const state={svc:null,pro:'any',date:null,time:null};
+
+COLORS.forEach((c,i)=>{
+  const b=document.createElement('button');
+  b.className='sw';b.style.background=c;
+  b.setAttribute('aria-label','Cor '+(i+1));b.setAttribute('aria-pressed',i===0);
+  b.onclick=()=>{
+    document.querySelectorAll('.nail').forEach(n=>n.style.background=c);
+    document.documentElement.style.setProperty('--polish',c);
+    document.querySelectorAll('.sw').forEach(s=>s.setAttribute('aria-pressed',s===b));
+  };
+  $('swatches').appendChild(b);
+});
+
+function pick(container,items,key,render){
+  container.innerHTML='';
+  items.forEach(it=>{
+    const b=document.createElement('button');
+    b.className='opt';b.innerHTML=render(it);b.setAttribute('aria-pressed',state[key]===it.id);
+    b.onclick=()=>{state[key]=it.id;pick(container,items,key,render);refreshTimes();summary()};
+    container.appendChild(b);
+  });
+}
+pick($('services'),SERVICES,'svc',s=>`<b>${s.name}</b><span>${s.desc} · ${s.min} min</span><em>${brl(s.price)}</em>`);
+pick($('pros'),PROS,'pro',p=>`<b>${p.name}</b><span>${p.desc}</span>`);
+
+function drawDays(){
+  const box=$('days');box.innerHTML='';
+  const base=new Date();base.setHours(0,0,0,0);
+  for(let i=0;i<14;i++){
+    const d=new Date(base);d.setDate(base.getDate()+i);
+    const b=document.createElement('button');
+    b.className='day';b.disabled=d.getDay()===0;
+    b.setAttribute('aria-pressed',state.date===iso(d));
+    b.innerHTML=`<small>${WD[d.getDay()]}</small><strong>${d.getDate()}</strong><small>${MS[d.getMonth()]}</small>`;
+    b.onclick=async()=>{
+      state.date=iso(d);state.time=null;drawDays();summary();
+      $('times').innerHTML='';$('timeHint').textContent='Carregando horários…';
+      await loadBusy(state.date);
+      refreshTimes();
+    };
+    box.appendChild(b);
+  }
+}
+drawDays();
+
+function refreshTimes(){
+  const box=$('times');box.innerHTML='';
+  if(!state.date){$('timeHint').textContent='Escolha um dia para ver os horários livres.';return}
+  const now=new Date();let free=0;
+  SLOTS.forEach(t=>{
+    const past=state.date===iso(now)&&Number(t.split(':')[0])<=now.getHours();
+    const off=past||isBlocked(state.date,t)||taken(state.date,t,state.pro);
+    if(!off) free++;
+    const b=document.createElement('button');
+    b.className='time';b.textContent=t;b.disabled=off;b.setAttribute('aria-pressed',state.time===t);
+    b.onclick=()=>{state.time=t;refreshTimes();summary()};
+    box.appendChild(b);
+  });
+  $('timeHint').textContent=free?free+' horários livres neste dia.':'Sem horários neste dia. Tente outro dia ou outra manicure.';
+}
+
+function summary(){
+  const s=SERVICES.find(x=>x.id===state.svc),p=PROS.find(x=>x.id===state.pro);
+  if(!s){$('sumMain').innerHTML='<strong>Selecione um serviço</strong>';$('sumSub').textContent='Falta escolher serviço, dia e horário.';return}
+  $('sumMain').innerHTML=`<strong>${s.name}</strong> · ${brl(s.price)}`;
+  $('sumSub').textContent=(p.id==='any'?'Qualquer manicure':'Com '+p.name)+(state.date?' · '+fmtDate(state.date):'')+(state.time?' às '+state.time:'')+'.';
+}
+
+$('confirm').onclick=async()=>{
+  $('eName').textContent='';$('ePhone').textContent='';
+  const name=$('name').value.trim(),phone=onlyDigits($('phone').value);
+  if(!state.svc||!state.date||!state.time){$('sumSub').textContent='Escolha serviço, dia e horário para continuar.';$('sumSub').scrollIntoView({block:'center'});return}
+  let ok=true;
+  if(name.length<2){$('eName').textContent='Digite seu nome.';ok=false}
+  if(phone.length<10||phone.length>11){$('ePhone').textContent='Digite o WhatsApp com DDD.';ok=false}
+  if(!ok) return;
+  if(!db){$('sumSub').textContent='O banco de dados ainda não foi configurado.';return}
+
+  const s=SERVICES.find(x=>x.id===state.svc),id=uuid();
+  $('confirm').disabled=true;
+  const {error}=await db.from('bookings').insert({
+    id,servico:s.name,preco:s.price,manicure:state.pro,dia:state.date,hora:state.time,nome:name,telefone:phone
+  });
+  $('confirm').disabled=false;
+  if(error){
+    await loadBusy(state.date);refreshTimes();
+    $('sumSub').textContent=error.code==='23505'
+      ? 'Esse horário acabou de ser ocupado. Escolha outro.'
+      : 'Não foi possível agendar agora. Tente de novo.';
+    return;
+  }
+  saveMyIds([...myIds(),id]);
+  $('okText').textContent=`${name}, seu pedido de ${s.name.toLowerCase()} para ${fmtDate(state.date)} às ${state.time} foi enviado.`;
+  $('okDlg').showModal();
+  state.time=null;
+  await loadBusy(state.date);refreshTimes();summary();
+};
+$('okClose').onclick=()=>$('okDlg').close();
+
+async function drawMine(){
+  const box=$('mineList');box.innerHTML='';
+  const ids=myIds();
+  if(!ids.length||!db){box.innerHTML='<p class="muted">Você ainda não tem agendamentos neste aparelho.</p>';return}
+  box.innerHTML='<p class="muted">Carregando…</p>';
+  const {data}=await db.rpc('my_bookings',{p_ids:ids});
+  const list=(data||[]).map(fromRow).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  box.innerHTML='';
+  if(!list.length){box.innerHTML='<p class="muted">Você ainda não tem agendamentos neste aparelho.</p>';return}
+  list.forEach(b=>{
+    const row=document.createElement('div');row.className='item';
+    const info=document.createElement('div'),t=document.createElement('strong'),badge=document.createElement('span'),s=document.createElement('small');
+    t.textContent=b.svc;badge.className='badge st-'+b.status;badge.textContent=STATUS[b.status];t.append(badge);
+    s.textContent=fmtDate(b.date)+' às '+b.time+' · '+brl(b.price);
+    info.append(t,s);row.append(info);
+    if(b.status==='pendente'||b.status==='confirmado'){
+      const x=document.createElement('button');x.className='btn ghost small';x.textContent='Cancelar';
+      x.onclick=async()=>{
+        await db.rpc('cancel_my_booking',{p_id:b.id});
+        drawMine();
+        if(state.date){await loadBusy(state.date);refreshTimes()}
+      };
+      row.append(x);
+    }
+    box.appendChild(row);
+  });
+}
+$('openMine').onclick=()=>{drawMine();$('mineDlg').showModal()};
+$('mineClose').onclick=()=>$('mineDlg').close();
+
+/* ================= PAINEL DA DONA ================= */
+let logged=false;
+let all=[]; // todos os agendamentos (só carrega com a dona logada)
+
+let seen=null;      // ids já conhecidos (para saber o que é novo)
+let channel=null, poll=null;
+const baseTitle=document.title;
+
+/* Som do aviso (o navegador só libera o áudio depois de um toque na página) */
+let actx=null;
+document.addEventListener('click',()=>{
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}
+});
+function beep(){
+  try{
+    if(!actx) return;
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.connect(g);g.connect(actx.destination);
+    o.frequency.value=880;
+    g.gain.setValueAtTime(.18,actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.7);
+    o.start();o.stop(actx.currentTime+.7);
+  }catch(e){}
+}
+
+/* Aviso na tela */
+let toastTimer=null;
+function toast(msg){
+  $('toastMsg').textContent=msg;
+  $('toast').hidden=false;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{$('toast').hidden=true},20000);
+}
+$('toastX').onclick=()=>{$('toast').hidden=true};
+$('toastGo').onclick=()=>{$('toast').hidden=true;showView('painel')};
+window.addEventListener('focus',()=>{document.title=baseTitle});
+
+function announce(fresh){
+  const b=fresh[0];
+  const msg=fresh.length>1
+    ? fresh.length+' novos agendamentos!'
+    : 'Novo agendamento: '+b.name+' · '+b.svc+' · '+fmtDate(b.date)+' às '+b.time;
+  toast(msg);
+  beep();
+  if(document.hidden) document.title='🔔 '+msg;
+  if('Notification' in window&&Notification.permission==='granted'){
+    try{new Notification('Esmalte & Co.',{body:msg})}catch(e){}
+  }
+}
+
+/* Botão "Ativar avisos" (avisos do navegador, mesmo com a aba em segundo plano) */
+function syncNotifBtn(){
+  const b=$('notifBtn');
+  if(!('Notification' in window)){b.hidden=true;return}
+  b.textContent=Notification.permission==='granted'?'Avisos ativados':'Ativar avisos';
+  b.disabled=Notification.permission==='granted';
+}
+$('notifBtn').onclick=async()=>{try{await Notification.requestPermission()}catch(e){}syncNotifBtn()};
+syncNotifBtn();
+
+/* Fica de olho no banco enquanto a dona está logada */
+function startWatching(){
+  if(!db||channel) return;
+  refreshPanel();
+  channel=db.channel('agenda-ao-vivo')
+    .on('postgres_changes',{event:'*',schema:'public',table:'bookings'},()=>refreshPanel())
+    .subscribe();
+  poll=setInterval(refreshPanel,20000); // reserva, caso o tempo real esteja desligado
+}
+function stopWatching(){
+  if(channel&&db){db.removeChannel(channel)}
+  channel=null;clearInterval(poll);seen=null;
+  $('openAdmin').textContent='Área da dona';
+}
+if(db){
+  db.auth.getSession().then(({data})=>{logged=!!data.session});
+  db.auth.onAuthStateChange((_e,session)=>{
+    logged=!!session;
+    if(logged) startWatching(); else stopWatching();
+  });
+}
+
+function openAdmin(){
+  if(logged){showView('painel');return}
+  $('pin').value='';$('ePin').textContent='';
+  $('pinDlg').showModal();
+  $('email').focus();
+}
+async function tryLogin(){
+  if(!db){$('ePin').textContent='O banco de dados ainda não foi configurado.';return}
+  $('ePin').textContent='';
+  const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('pin').value});
+  if(error){$('ePin').textContent='E-mail ou senha incorretos.';return}
+  logged=true;$('pinDlg').close();showView('painel');
+}
+$('openAdmin').onclick=openAdmin;
+$('enter').onclick=tryLogin;
+$('pinCancel').onclick=()=>$('pinDlg').close();
+$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')tryLogin()});
+$('backSite').onclick=()=>showView('cliente');
+$('logout').onclick=async()=>{await db.auth.signOut();logged=false;all=[];showView('cliente')};
+$('refresh').onclick=()=>refreshPanel();
+
+async function refreshPanel(){
+  if(!db||!logged) return;
+  const {data}=await db.from('bookings').select('*').order('dia').order('hora');
+  all=(data||[]).map(fromRow);
+  await loadBlocks();
+
+  // o que chegou desde a última leitura? (a primeira leitura não avisa)
+  if(seen){
+    const fresh=all.filter(b=>!seen.has(b.id)&&b.status==='pendente');
+    if(fresh.length) announce(fresh);
+  }
+  seen=new Set(all.map(b=>b.id));
+
+  // contador no link do rodapé
+  const pend=all.filter(b=>b.status==='pendente').length;
+  $('openAdmin').textContent='Área da dona'+(pend?' ('+pend+' pendente'+(pend>1?'s':'')+')':'');
+
+  render();renderBlocks();
+}
+
+$('fDate').value=iso(new Date());
+$('fDate').onchange=render;$('fStatus').onchange=render;
+$('today').onclick=()=>{$('fDate').value=iso(new Date());render()};
+$('all').onclick=()=>{$('fDate').value='';render()};
+
+async function setStatus(id,status){
+  await db.from('bookings').update({status}).eq('id',id);
+  refreshPanel();
+}
+
+function stat(label,value){
+  const d=document.createElement('div'),s=document.createElement('span'),v=document.createElement('strong');
+  d.className='stat';s.textContent=label;v.textContent=value;d.append(s,v);return d;
+}
+
+function render(){
+  const day=$('fDate').value,status=$('fStatus').value;
+  const scope=day?all.filter(b=>b.date===day):all;
+  const active=scope.filter(b=>b.status!=='cancelado');
+  $('stats').innerHTML='';
+  $('stats').append(
+    stat('Agendamentos',active.length),
+    stat('Pendentes',scope.filter(b=>b.status==='pendente').length),
+    stat('Concluídos',scope.filter(b=>b.status==='concluido').length),
+    stat('Faturamento previsto',brl(active.reduce((s,b)=>s+b.price,0)))
+  );
+  let list=status?scope.filter(b=>b.status===status):scope;
+  list=[...list].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const box=$('list');box.innerHTML='';
+  if(!list.length){const e=document.createElement('div');e.className='empty';e.textContent='Nenhum agendamento por aqui.';box.appendChild(e);return}
+
+  list.forEach(b=>{
+    const row=document.createElement('div');row.className='row';
+    const when=document.createElement('div');when.className='when';
+    const time=document.createElement('strong'),date=document.createElement('small');
+    time.textContent=b.time;date.textContent=fmtDate(b.date);when.append(time,date);
+
+    const who=document.createElement('div');who.className='who';
+    const name=document.createElement('b'),badge=document.createElement('span'),l1=document.createElement('small'),l2=document.createElement('small');
+    name.textContent=b.name;badge.className='badge st-'+b.status;badge.textContent=STATUS[b.status];
+    l1.textContent=b.svc+' · '+brl(b.price)+' · '+proName(b.pro);
+    l2.textContent='WhatsApp: '+b.phone;
+    who.append(name,badge,l1,l2);
+
+    const actions=document.createElement('div');actions.className='actions';
+    const btn=(label,cls,fn)=>{const x=document.createElement('button');x.className='btn small '+cls;x.textContent=label;x.onclick=fn;actions.appendChild(x)};
+    if(b.status==='pendente') btn('Confirmar','',()=>setStatus(b.id,'confirmado'));
+    if(b.status==='confirmado') btn('Concluir','',()=>setStatus(b.id,'concluido'));
+    if(b.status==='pendente'||b.status==='confirmado') btn('Cancelar','ghost',()=>setStatus(b.id,'cancelado'));
+    if(b.status==='cancelado') btn('Reativar','ghost',()=>setStatus(b.id,'pendente'));
+    const wa=document.createElement('a');
+    wa.className='btn small ghost';wa.textContent='WhatsApp';wa.target='_blank';wa.rel='noopener';
+    const msg='Olá, '+b.name+'! Seu horário de '+b.svc+' em '+fmtDate(b.date)+' às '+b.time+' está '+STATUS[b.status].toLowerCase()+'.';
+    wa.href='https://wa.me/55'+onlyDigits(b.phone)+'?text='+encodeURIComponent(msg);
+    actions.appendChild(wa);
+
+    row.append(when,who,actions);box.appendChild(row);
+  });
+}
+
+/* Bloqueios */
+$('bTime').innerHTML='<option value="">Dia inteiro</option>'+SLOTS.map(t=>`<option value="${t}">${t}</option>`).join('');
+$('bDate').value=iso(new Date());
+$('addBlock').onclick=async()=>{
+  const date=$('bDate').value,time=$('bTime').value;
+  if(!date||!db) return;
+  if(!blocks.some(b=>b.date===date&&(b.time||'')===time)){
+    await db.from('blocks').insert({dia:date,hora:time||null});
+  }
+  await loadBlocks();renderBlocks();
+};
+function renderBlocks(){
+  const box=$('blocks');box.innerHTML='';
+  const list=[...blocks].sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+  if(!list.length){const e=document.createElement('div');e.className='empty';e.textContent='Nenhum bloqueio ativo.';box.appendChild(e);return}
+  list.forEach(b=>{
+    const row=document.createElement('div');row.className='item';
+    const t=document.createElement('strong'),x=document.createElement('button');
+    t.textContent=fmtDate(b.date)+' · '+(b.time||'dia inteiro');
+    x.className='btn ghost small';x.textContent='Remover';
+    x.onclick=async()=>{await db.from('blocks').delete().eq('id',b.id);await loadBlocks();renderBlocks()};
+    row.append(t,x);box.appendChild(row);
+  });
+}
+
+/* ================= INÍCIO ================= */
+loadBlocks().then(refreshTimes);
+showView('cliente');
+</script>
+</body>
+</html>
