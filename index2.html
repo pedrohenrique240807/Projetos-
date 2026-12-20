@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu Treino</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14283A;--bg:#EEF1F3;--steel:#5C6B78;--line:#CBD3D9;--gold:#F2B705;--white:#fff;--ok:#1f7a4d;--err:#b3261e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Work Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+h1,h2,h3{font-family:'Archivo',Impact,sans-serif;font-stretch:75%;font-weight:900;text-transform:uppercase;line-height:1.05}
+h2{font-size:1.9rem;margin-bottom:14px}h3{font-size:1.2rem;margin-bottom:8px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:20px}
+header{background:var(--ink);color:#fff}
+header .wrap{display:flex;justify-content:space-between;align-items:center;padding:12px 20px}
+.logo{font-family:'Archivo',sans-serif;font-stretch:75%;font-weight:900;font-size:1.3rem}.logo span{color:var(--gold)}
+.who{font-size:.9rem;display:flex;gap:12px;align-items:center}
+.btn{background:var(--gold);color:var(--ink);border:0;border-radius:3px;padding:11px 20px;font:600 1rem 'Work Sans',sans-serif;cursor:pointer}
+.btn:hover{background:#ffd23d}.btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+.btn.sm{padding:6px 12px;font-size:.9rem}.btn:disabled{opacity:.5;cursor:wait}
+.card{background:#fff;border:1px solid var(--line);padding:20px;margin-bottom:16px}
+label{display:block;font-weight:500;font-size:.9rem;margin-bottom:10px}
+input,select{width:100%;margin-top:4px;padding:10px;border:2px solid var(--line);border-radius:3px;font:400 1rem 'Work Sans',sans-serif;background:#fff;color:var(--ink)}
+.row{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end}
+.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.tabs button{background:#fff;border:2px solid var(--ink);padding:8px 16px;font:600 .95rem 'Work Sans',sans-serif;cursor:pointer;color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.msg{min-height:1.4em;font-weight:500;margin-top:8px}.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.muted{color:var(--steel);font-size:.9rem}
+.banner{background:#fdecea;border:1px solid var(--err);color:var(--err);padding:12px 14px;margin-bottom:14px;font-weight:500;font-size:.95rem}
+.badge{display:inline-block;background:var(--ink);color:var(--gold);font:700 .75rem 'Work Sans',sans-serif;padding:2px 8px;border-radius:3px;text-transform:uppercase;letter-spacing:.04em;margin-left:8px;vertical-align:middle}
+.acoes{display:flex;gap:6px;flex-wrap:wrap}
+/* vídeo padronizado: sempre 16:9 */
+.video{position:relative;aspect-ratio:16/9;background:var(--ink);margin:8px 0 12px}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.novideo{display:grid;place-items:center;height:100%;color:#9fb1bf;font-size:.9rem}
+.serie{display:grid;grid-template-columns:70px 1fr 1fr;gap:8px;align-items:center;margin-bottom:6px}
+.done{background:var(--ink);color:#fff;text-align:center;padding:36px 20px;border-bottom:6px solid var(--gold)}
+.done h2{color:var(--gold);font-size:2.4rem}.done .big{font:900 3rem 'Archivo',sans-serif;font-stretch:75%}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:.95rem;vertical-align:middle}
+.scroll{overflow-x:auto}
+.login{max-width:400px;margin:40px auto}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo">MEU<span>TREINO</span></div>
+  <div class="who" id="who"></div>
+</div></header>
+<main class="wrap" id="app"></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.js"></script>
+<script>
+// ====== CONFIGURE AQUI ======
+const SUPABASE_URL = 'https://sbzlmbkxoznfdyovffvu.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_S-XxyYe_5HEC1RgjbOx5zQ_vi2yB10G';
+// ============================
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app = $('#app');
+let me = null, exercicios = [];
+const isPersonal = () => me && me.role === 'personal';
+
+// ---------- mensagens de erro em português ----------
+function traduz(m=''){
+  const t = String(m);
+  if(/failed to fetch|networkerror|load failed|network request failed/i.test(t))
+    return 'Não foi possível conectar ao Supabase. Verifique sua internet, se o projeto está ativo (não pausado) no painel do Supabase e se a URL está correta.';
+  if(/invalid login credentials/i.test(t)) return 'E-mail ou senha incorretos. Se você ainda não tem conta, clique em "Sou aluno novo".';
+  if(/already registered|already been registered/i.test(t)) return 'Este e-mail já tem conta. Clique em "Já tenho conta" e entre.';
+  if(/email not confirmed/i.test(t)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
+  if(/rate limit/i.test(t)) return 'Muitos e-mails enviados em pouco tempo. Aguarde alguns minutos e tente de novo.';
+  if(/database error saving new user/i.test(t)) return 'Erro no banco ao criar o perfil. Rode o arquivo supabase-setup.sql no SQL Editor do Supabase.';
+  if(/password should be at least/i.test(t)) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if(/signups not allowed|signup is disabled/i.test(t)) return 'Cadastros estão desativados no Supabase (Authentication > Sign In / Providers).';
+  return t;
+}
+
+// ---------- teste de conexão com o Supabase ----------
+async function conexaoOk(){
+  try{
+    const r = await fetch(SUPABASE_URL + '/auth/v1/health', { headers:{ apikey: SUPABASE_ANON_KEY } });
+    return r.status < 500;
+  }catch(e){ return false; }
+}
+
+// ---------- vídeo padronizado (aceita watch, youtu.be, shorts, embed) ----------
+function ytId(url){
+  const m = String(url||'').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+function videoHtml(url){
+  const id = ytId(url);
+  return `<div class="video">${id
+    ? `<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1" title="Vídeo do exercício" loading="lazy" allowfullscreen></iframe>`
+    : `<div class="novideo">Sem vídeo cadastrado</div>`}</div>`;
+}
+const fmt = n => Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:1});
+
+// ---------- início ----------
+async function init(){
+  let session = null;
+  try{
+    const r = await db.auth.getSession();
+    session = r.data.session;
+  }catch(e){ return renderLogin('', traduz(e.message)); }
+
+  if(!session){
+    const ok = await conexaoOk();
+    return renderLogin('', ok ? '' : traduz('Failed to fetch'));
+  }
+
+  let { data, error } = await db.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+  if(error){
+    await db.auth.signOut();
+    return renderLogin(traduz(error.message));
+  }
+  // se o perfil não existir (trigger não rodou), tenta criar como aluno
+  if(!data){
+    const nome = session.user.user_metadata?.nome || (session.user.email||'').split('@')[0];
+    await db.from('profiles').insert({ id: session.user.id, nome, role: 'aluno' });
+    const r2 = await db.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+    data = r2.data;
+  }
+  if(!data){
+    await db.auth.signOut();
+    return renderLogin('Perfil não encontrado no banco. Rode o arquivo supabase-setup.sql no SQL Editor do Supabase e tente de novo.');
+  }
+  me = data;
+  $('#who').innerHTML = `<span>${esc(me.nome)}${isPersonal()?'<span class="badge">Personal</span>':' (Aluno)'}</span><button class="btn ghost sm" id="sair">Sair</button>`;
+  $('#sair').onclick = async()=>{ await db.auth.signOut(); me=null; $('#who').innerHTML=''; renderLogin(); };
+  isPersonal() ? renderPersonal() : renderAluno();
+}
+
+function renderLogin(erro='', aviso=''){
+  let cadastro=false;
+  const draw=()=>{
+    app.innerHTML=`<div class="card login">
+      ${aviso?`<div class="banner" role="alert">${esc(aviso)}</div>`:''}
+      <h2>${cadastro?'Criar conta de aluno':'Entrar'}</h2>
+      <form id="f">
+        ${cadastro?'<label>Nome<input name="nome" required autocomplete="name"></label>':''}
+        <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+        <label>Senha<input name="senha" type="password" minlength="6" required autocomplete="${cadastro?'new-password':'current-password'}"></label>
+        <button class="btn" id="go" style="width:100%">${cadastro?'Criar conta':'Entrar'}</button>
+        <p class="msg err" id="m">${esc(erro)}</p>
+      </form>
+      <button class="btn ghost sm" id="troca" style="margin-top:8px;color:var(--ink)">${cadastro?'Já tenho conta':'Sou aluno novo'}</button>
+      ${cadastro?'':'<p class="muted" style="margin-top:10px">Personal: entre com o e-mail e a senha que você cadastrou no Supabase.</p>'}
+    </div>`;
+    $('#troca').onclick=()=>{cadastro=!cadastro;erro='';draw()};
+    $('#f').onsubmit=async e=>{
+      e.preventDefault();
+      const m=$('#m'), go=$('#go'); m.className='msg err'; m.textContent='';
+      const d=Object.fromEntries(new FormData(e.target));
+      go.disabled=true;
+      try{
+        const email=d.email.trim();
+        const r = cadastro
+          ? await db.auth.signUp({email,password:d.senha,options:{data:{nome:(d.nome||'').trim()}}})
+          : await db.auth.signInWithPassword({email,password:d.senha});
+        go.disabled=false;
+        if(r.error){ m.textContent = traduz(r.error.message); return; }
+        if(cadastro && !r.data.session){ m.className='msg ok'; m.textContent='Conta criada! Confirme o e-mail pelo link que enviamos e depois entre.'; return; }
+        init();
+      }catch(err){
+        go.disabled=false; m.textContent = traduz(err.message);
+      }
+    };
+  };
+  draw();
+}
+
+// ================= ÁREA DO PERSONAL (somente role = 'personal') =================
+function renderPersonal(){
+  if(!isPersonal()) return renderAluno();
+  const tabs=[['alunos','Alunos'],['exercicios','Exercícios'],['lista','Treinos'],['novo','Novo treino']];
+  app.innerHTML=`<div class="tabs" role="tablist">${tabs.map(([k,t])=>`<button role="tab" data-k="${k}">${t}</button>`).join('')}</div><div id="pane"></div>`;
+  const go=k=>{
+    document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k));
+    ({alunos:tabAlunos,exercicios:tabExercicios,lista:tabListaTreinos,novo:()=>formTreino(null)})[k]();
+  };
+  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.k));
+  go('alunos');
+}
+
+async function tabAlunos(){
+  const pane=$('#pane'); pane.innerHTML='<p class="muted">Carregando...</p>';
+  const [a,s,t]=await Promise.all([
+    db.from('profiles').select('id,nome').eq('role','aluno').order('nome'),
+    db.from('sessoes').select('aluno_id,total_kg'),
+    db.from('treinos').select('aluno_id')
+  ]);
+  if(a.error) return pane.innerHTML=`<p class="msg err">${esc(traduz(a.error.message))}</p>`;
+  const kg={},ses={},tr={};
+  (s.data||[]).forEach(x=>{kg[x.aluno_id]=(kg[x.aluno_id]||0)+Number(x.total_kg);ses[x.aluno_id]=(ses[x.aluno_id]||0)+1});
+  (t.data||[]).forEach(x=>tr[x.aluno_id]=(tr[x.aluno_id]||0)+1);
+  pane.innerHTML=`<h2>Alunos</h2><div class="card scroll">${a.data.length?`<table><tr><th>Nome</th><th>Treinos</th><th>Sessões</th><th>Total levantado</th></tr>
+    ${a.data.map(x=>`<tr><td>${esc(x.nome)}</td><td>${tr[x.id]||0}</td><td>${ses[x.id]||0}</td><td>${fmt(kg[x.id])} kg</td></tr>`).join('')}</table>`
+    :'<p class="muted">Nenhum aluno cadastrado ainda. Peça para eles criarem conta em "Sou aluno novo".</p>'}</div>`;
+}
+
+async function loadExercicios(){
+  const {data}=await db.from('exercicios').select('*').order('nome'); exercicios=data||[];
+}
+
+async function tabExercicios(){
+  const pane=$('#pane'); await loadExercicios();
+  pane.innerHTML=`<h2>Exercícios</h2>
+  <div class="card"><form id="f"><div class="row">
+    <label>Nome<input name="nome" required></label>
+    <label>Grupo muscular<input name="grupo" placeholder="Peito, Costas..."></label>
+    <label>Link do YouTube<input name="video_url" placeholder="https://youtube.com/watch?v=..."></label>
+  </div><button class="btn">Salvar exercício</button><p class="msg" id="m"></p></form></div>
+  ${exercicios.map(e=>`<div class="card"><h3>${esc(e.nome)}</h3><p class="muted">${esc(e.grupo||'')}</p>${videoHtml(e.video_url)}
+    <div class="acoes"><button class="btn ghost sm" data-edit="${e.id}" style="color:var(--ink)">Editar</button>
+    <button class="btn ghost sm" style="color:var(--err)" data-del="${e.id}">Excluir</button></div></div>`).join('')}`;
+  $('#f').onsubmit=async e=>{
+    e.preventDefault(); const d=Object.fromEntries(new FormData(e.target));
+    if(d.video_url && !ytId(d.video_url)){ $('#m').className='msg err'; $('#m').textContent='Link do YouTube inválido.'; return; }
+    const {error}=await db.from('exercicios').insert({nome:d.nome.trim(),grupo:d.grupo.trim()||null,video_url:d.video_url.trim()||null});
+    if(error){ $('#m').className='msg err'; $('#m').textContent=traduz(error.message); } else tabExercicios();
+  };
+  pane.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editarExercicio(b.dataset.edit));
+  pane.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Excluir este exercício?')) return;
+    const {error}=await db.from('exercicios').delete().eq('id',b.dataset.del);
+    if(error) alert('Não foi possível excluir: ele pode estar em uso em algum treino.'); else tabExercicios();
+  });
+}
+
+function editarExercicio(id){
+  const e=exercicios.find(x=>x.id===id); if(!e) return;
+  const pane=$('#pane');
+  pane.innerHTML=`<h2>Editar exercício</h2><div class="card"><form id="f"><div class="row">
+    <label>Nome<input name="nome" required value="${esc(e.nome)}"></label>
+    <label>Grupo muscular<input name="grupo" value="${esc(e.grupo||'')}"></label>
+    <label>Link do YouTube<input name="video_url" value="${esc(e.video_url||'')}"></label>
+  </div><div class="acoes"><button class="btn">Salvar alterações</button>
+  <button type="button" class="btn ghost" id="cancela" style="color:var(--ink)">Cancelar</button></div><p class="msg" id="m"></p></form></div>`;
+  $('#cancela').onclick=tabExercicios;
+  $('#f').onsubmit=async ev=>{
+    ev.preventDefault(); const d=Object.fromEntries(new FormData(ev.target));
+    if(d.video_url && !ytId(d.video_url)){ $('#m').className='msg err'; $('#m').textContent='Link do YouTube inválido.'; return; }
+    const {error}=await db.from('exercicios').update({nome:d.nome.trim(),grupo:d.grupo.trim()||null,video_url:d.video_url.trim()||null}).eq('id',id);
+    if(error){ $('#m').className='msg err'; $('#m').textContent=traduz(error.message); } else tabExercicios();
+  };
+}
+
+// ---------- lista de treinos (editar / excluir) ----------
+async function tabListaTreinos(){
+  const pane=$('#pane'); pane.innerHTML='<p class="muted">Carregando...</p>';
+  const {data,error}=await db.from('treinos')
+    .select('id,nome,created_at,profiles(nome),treino_exercicios(id)')
+    .order('created_at',{ascending:false});
+  if(error) return pane.innerHTML=`<p class="msg err">${esc(traduz(error.message))}</p>`;
+  pane.innerHTML=`<h2>Treinos</h2><div class="card scroll">${(data||[]).length?`<table>
+    <tr><th>Treino</th><th>Aluno</th><th>Exercícios</th><th></th></tr>
+    ${data.map(t=>`<tr><td>${esc(t.nome)}</td><td>${esc(t.profiles?.nome||'')}</td><td>${(t.treino_exercicios||[]).length}</td>
+      <td><div class="acoes"><button class="btn ghost sm" data-edit="${t.id}" style="color:var(--ink)">Editar</button>
+      <button class="btn ghost sm" data-del="${t.id}" style="color:var(--err)">Excluir</button></div></td></tr>`).join('')}</table>`
+    :'<p class="muted">Nenhum treino criado ainda. Use a aba "Novo treino".</p>'}</div>`;
+  pane.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editarTreino(b.dataset.edit));
+  pane.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Excluir este treino? O histórico de sessões já concluídas será mantido.')) return;
+    const {error}=await db.from('treinos').delete().eq('id',b.dataset.del);
+    if(error) alert('Não foi possível excluir: '+traduz(error.message)); else tabListaTreinos();
+  });
+}
+
+async function editarTreino(id){
+  const pane=$('#pane'); pane.innerHTML='<p class="muted">Carregando...</p>';
+  const [t,i]=await Promise.all([
+    db.from('treinos').select('id,nome,aluno_id').eq('id',id).single(),
+    db.from('treino_exercicios').select('id,exercicio_id,series,reps,carga_kg,ordem').eq('treino_id',id).order('ordem')
+  ]);
+  if(t.error||i.error) return pane.innerHTML=`<p class="msg err">${esc(traduz((t.error||i.error).message))}</p>`;
+  formTreino({...t.data, itens:i.data||[]});
+}
+
+// ---------- formulário de treino (novo ou edição) ----------
+async function formTreino(treino){
+  const pane=$('#pane'); await loadExercicios();
+  const editando=!!treino;
+  const {data:alunos}=await db.from('profiles').select('id,nome').eq('role','aluno').order('nome');
+  if(!exercicios.length||!(alunos||[]).length){
+    pane.innerHTML=`<h2>Novo treino</h2><div class="card"><p>Para montar um treino você precisa ter pelo menos 1 aluno e 1 exercício cadastrados.</p></div>`; return;
+  }
+  const opts=exercicios.map(e=>`<option value="${e.id}">${esc(e.nome)}</option>`).join('');
+  pane.innerHTML=`<h2>${editando?'Editar treino':'Novo treino'}</h2><div class="card"><form id="f">
+    <div class="row">
+      <label>Aluno<select name="aluno" required>${alunos.map(a=>`<option value="${a.id}" ${editando&&a.id===treino.aluno_id?'selected':''}>${esc(a.nome)}</option>`).join('')}</select></label>
+      <label>Nome do treino<input name="nome" required placeholder="Treino A - Peito e tríceps" value="${editando?esc(treino.nome):''}"></label>
+    </div>
+    <div id="itens"></div>
+    <button type="button" class="btn ghost sm" id="add" style="color:var(--ink)">+ Exercício</button>
+    <div class="acoes" style="margin-top:14px"><button class="btn">${editando?'Salvar alterações':'Salvar treino'}</button>
+    ${editando?'<button type="button" class="btn ghost" id="cancela" style="color:var(--ink)">Cancelar</button>':''}</div><p class="msg" id="m"></p>
+  </form></div>`;
+  const add=(it)=>{
+    const d=document.createElement('div'); d.className='row'; d.style.marginBottom='8px';
+    d.innerHTML=`<label>Exercício<select class="ex">${opts}</select></label>
+      <label>Séries<input class="se" type="number" min="1" value="3"></label>
+      <label>Reps<input class="re" type="number" min="1" value="12"></label>
+      <label>Carga (kg)<input class="kg" type="number" min="0" step="0.5" value="0"></label>
+      <button type="button" class="btn ghost sm" style="color:var(--err)">Remover</button>`;
+    if(it){
+      d.querySelector('.ex').value=it.exercicio_id;
+      d.querySelector('.se').value=it.series;
+      d.querySelector('.re').value=it.reps;
+      d.querySelector('.kg').value=it.carga_kg;
+    }
+    d.querySelector('button').onclick=()=>d.remove(); $('#itens').appendChild(d);
+  };
+  $('#add').onclick=()=>add();
+  if(editando && treino.itens.length) treino.itens.forEach(add); else add();
+  if(editando) $('#cancela').onclick=tabListaTreinos;
+
+  $('#f').onsubmit=async e=>{
+    e.preventDefault(); const m=$('#m'); m.className='msg'; m.textContent='Salvando...';
+    const d=Object.fromEntries(new FormData(e.target));
+    const itens=[...document.querySelectorAll('#itens .row')].map((r,i)=>({
+      exercicio_id:r.querySelector('.ex').value, ordem:i,
+      series:+r.querySelector('.se').value, reps:+r.querySelector('.re').value, carga_kg:+r.querySelector('.kg').value
+    }));
+    if(!itens.length){ m.className='msg err'; m.textContent='Adicione pelo menos um exercício.'; return; }
+
+    if(!editando){
+      const {data:t,error}=await db.from('treinos').insert({aluno_id:d.aluno,nome:d.nome.trim()}).select().single();
+      if(error){ m.className='msg err'; m.textContent=traduz(error.message); return; }
+      const r2=await db.from('treino_exercicios').insert(itens.map(x=>({...x,treino_id:t.id})));
+      if(r2.error){ m.className='msg err'; m.textContent=traduz(r2.error.message); return; }
+      m.className='msg ok'; m.textContent='Treino salvo e liberado para o aluno.';
+    }else{
+      const up=await db.from('treinos').update({aluno_id:d.aluno,nome:d.nome.trim()}).eq('id',treino.id);
+      if(up.error){ m.className='msg err'; m.textContent=traduz(up.error.message); return; }
+      // insere os novos itens primeiro; só depois apaga os antigos (se der erro, o treino antigo continua intacto)
+      const velhos=treino.itens.map(x=>x.id);
+      const ins=await db.from('treino_exercicios').insert(itens.map(x=>({...x,treino_id:treino.id})));
+      if(ins.error){ m.className='msg err'; m.textContent=traduz(ins.error.message); return; }
+      if(velhos.length){
+        const del=await db.from('treino_exercicios').delete().in('id',velhos);
+        if(del.error){ m.className='msg err'; m.textContent=traduz(del.error.message); return; }
+      }
+      tabListaTreinos();
+    }
+  };
+}
+
+// ================= ÁREA DO ALUNO (somente leitura dos treinos) =================
+async function renderAluno(){
+  app.innerHTML='<p class="muted">Carregando...</p>';
+  const [t,s]=await Promise.all([
+    db.from('treinos').select('id,nome').eq('aluno_id',me.id).order('created_at',{ascending:false}),
+    db.from('sessoes').select('total_kg,concluida_em,treinos(nome)').eq('aluno_id',me.id).order('concluida_em',{ascending:false})
+  ]);
+  const total=(s.data||[]).reduce((a,x)=>a+Number(x.total_kg),0);
+  app.innerHTML=`<h2>Olá, ${esc(me.nome)}</h2>
+  <div class="card"><p class="muted">Total levantado até hoje</p><p style="font:900 2.2rem 'Archivo',sans-serif">${fmt(total)} kg</p></div>
+  <h3>Meus treinos</h3>
+  ${(t.data||[]).map(x=>`<div class="card"><h3>${esc(x.nome)}</h3><button class="btn" data-id="${x.id}">Iniciar treino</button></div>`).join('')||'<div class="card"><p class="muted">Seu personal ainda não liberou nenhum treino.</p></div>'}
+  <h3>Histórico</h3><div class="card">${(s.data||[]).length?`<table>${s.data.slice(0,15).map(x=>`<tr><td>${new Date(x.concluida_em).toLocaleDateString('pt-BR')}</td><td>${esc(x.treinos?.nome||'Treino removido')}</td><td>${fmt(x.total_kg)} kg</td></tr>`).join('')}</table>`:'<p class="muted">Nenhum treino concluído ainda.</p>'}</div>`;
+  app.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>iniciar(b.dataset.id));
+}
+
+async function iniciar(treinoId){
+  app.innerHTML='<p class="muted">Carregando...</p>';
+  const [{data:t},{data:itens,error}]=await Promise.all([
+    db.from('treinos').select('nome').eq('id',treinoId).single(),
+    db.from('treino_exercicios').select('*,exercicios(nome,video_url)').eq('treino_id',treinoId).order('ordem')
+  ]);
+  if(error) return app.innerHTML=`<p class="msg err">${esc(traduz(error.message))}</p>`;
+  app.innerHTML=`<button class="btn ghost sm" id="voltar" style="color:var(--ink);margin-bottom:12px">Voltar</button><h2>${esc(t.nome)}</h2>
+  ${itens.map(i=>`<div class="card" data-ex="${i.exercicio_id}"><h3>${esc(i.exercicios.nome)}</h3>
+    ${videoHtml(i.exercicios.video_url)}
+    ${Array.from({length:i.series},(_,n)=>`<div class="serie"><b>Série ${n+1}</b>
+      <label style="margin:0">Reps<input class="r" type="number" min="0" value="${i.reps}"></label>
+      <label style="margin:0">Kg<input class="k" type="number" min="0" step="0.5" value="${i.carga_kg}"></label></div>`).join('')}
+  </div>`).join('')}
+  <button class="btn" id="fim" style="width:100%;padding:16px">Concluir treino</button><p class="msg" id="m"></p>`;
+  $('#voltar').onclick=renderAluno;
+  $('#fim').onclick=async()=>{
+    const btn=$('#fim'); btn.disabled=true;
+    const series=[]; let total=0;
+    document.querySelectorAll('[data-ex]').forEach(c=>c.querySelectorAll('.serie').forEach((s,n)=>{
+      const reps=+s.querySelector('.r').value||0, kg=+s.querySelector('.k').value||0;
+      total+=reps*kg; series.push({exercicio_id:c.dataset.ex,serie:n+1,reps,kg});
+    }));
+    const {data:ses,error}=await db.from('sessoes').insert({treino_id:treinoId,aluno_id:me.id,total_kg:total}).select().single();
+    if(error){ btn.disabled=false; $('#m').className='msg err'; $('#m').textContent=traduz(error.message); return; }
+    const r2=await db.from('sessao_series').insert(series.map(s=>({...s,sessao_id:ses.id})));
+    if(r2.error){ btn.disabled=false; $('#m').className='msg err'; $('#m').textContent=traduz(r2.error.message); return; }
+    app.innerHTML=`<div class="done"><h2>Treino concluído!</h2><p>Você levantou no total</p><p class="big">${fmt(total)} kg</p><p>Parabéns, ${esc(me.nome)}. Até o próximo treino.</p></div>
+      <p style="text-align:center;margin-top:16px"><button class="btn" id="home">Voltar ao início</button></p>`;
+    $('#home').onclick=renderAluno;
+  };
+}
+
+init();
+</script>
+</body>
+</html>
